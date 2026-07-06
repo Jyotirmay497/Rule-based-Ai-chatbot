@@ -1,50 +1,51 @@
-import datetime
+"""
+Basic Classification Model - Iris Dataset
+Demonstrates: data loading, train/test split, model training, evaluation
+"""
 
-def get_response(user_input: str) -> str:
-    user_input = user_input.lower().strip()
+import pandas as pd
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
-    # Exit commands
-    if user_input in ("bye", "goodbye", "exit", "quit"):
-        return "exit"
+# 1. LOAD AND UNDERSTAND THE DATASET
+iris = load_iris()
+df = pd.DataFrame(iris.data, columns=iris.feature_names)
+df['species'] = pd.Categorical.from_codes(iris.target, iris.target_names)
 
-    # Greetings
-    if user_input in ("hi", "hello", "hey"):
-        return "Hello! How can I help you today?"
+print("=== Dataset Overview ===")
+print(f"Shape: {df.shape}")
+print(f"\nFirst 5 rows:\n{df.head()}")
+print(f"\nClass distribution:\n{df['species'].value_counts()}")
+print(f"\nSummary stats:\n{df.describe()}")
 
-    # Ask name
-    if user_input.startswith("my name is ") or user_input.startswith("i am "):
-        # quick extraction of name
-        name = user_input.split(maxsplit=2)[-1]
-        return f"Nice to meet you, {name.capitalize()}!"
+# 2. SPLIT INTO TRAINING AND TESTING SETS
+X = iris.data
+y = iris.target
 
-    if "your name" in user_input or "who are you" in user_input:
-        return "I am RuleBot, a simple rule-based chatbot."
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+print(f"\n=== Split ===")
+print(f"Training samples: {len(X_train)}")
+print(f"Testing samples: {len(X_test)}")
 
-    # Basic Q&A
-    if "how are you" in user_input:
-        return "I'm just a bot, but I'm doing fine. How about you?"
+# 3. APPLY A SIMPLE CLASSIFICATION ALGORITHM
+model = DecisionTreeClassifier(max_depth=3, random_state=42)
+model.fit(X_train, y_train)
 
-    if "time" in user_input:
-        return datetime.datetime.now().strftime("The current time is %I:%M %p.")
+# 4. EVALUATE
+y_pred = model.predict(X_test)
+accuracy = accuracy_score(y_test, y_pred)
 
-    if "date" in user_input:
-        return datetime.date.today().strftime("Today's date is %B %d, %Y.")
+print(f"\n=== Results ===")
+print(f"Accuracy: {accuracy:.2%}")
+print(f"\nClassification Report:\n{classification_report(y_test, y_pred, target_names=iris.target_names)}")
+print(f"Confusion Matrix:\n{confusion_matrix(y_test, y_pred)}")
 
-    if "thank" in user_input:
-        return "You're welcome!"
-
-    # Default fallback
-    return "Sorry, I didn't understand that. Try asking something else or type 'bye' to exit."
-
-def chat():
-    print("🤖 RuleBot: Hi! Type 'bye' to exit.")
-    while True:
-        user = input("You: ")
-        reply = get_response(user)
-        if reply == "exit":
-            print("🤖 RuleBot: Goodbye! Have a great day.")
-            break
-        print(f"🤖 RuleBot: {reply}")
-
-if __name__ == "__main__":
-    chat()
+# 5. FEATURE IMPORTANCE
+print(f"\n=== Feature Importance ===")
+for name, importance in zip(iris.feature_names, model.feature_importances_):
+    print(f"{name}: {importance:.3f}")
+    
